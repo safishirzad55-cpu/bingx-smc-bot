@@ -1,1 +1,1 @@
-# bingx-smc-bot
+# bingx-smc-botmain.py
