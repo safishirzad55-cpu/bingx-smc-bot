@@ -1,27 +1,4 @@
+You can use this token to access HTTP API:
+8802873417:AAHw-PKbnxs7XZaIbePq73IlxCYBlC-vo6c
 
-
-name: BingX Signal Scan
-
-on:
-  workflow_dispatch:
-
-jobs:
-  scan:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Get repository
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install libraries
-        run: pip install -r requirements.txt
-
-      - name: Run bot
-        env:
-          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python main.py
+For a description of the Bot API, see this page: https://core.telegram.org/bots/api
