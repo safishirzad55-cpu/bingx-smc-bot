@@ -1,7 +1,5 @@
 
-name: BingX Signal Scan
-
-on:
+name: BingX Signal Scanon:
   workflow_dispatch:
 
 jobs:
