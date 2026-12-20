@@ -102,3 +102,73 @@ while True:
             print(symbol, error)
 
     time.sleep(60)
+import os
+import ccxt
+import requests
+from datetime import datetime, timezone
+
+TOKEN = os.getenv("TELEGRAM_TOKEN")
+CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
+
+if not TOKEN or not CHAT_ID:
+    raise RuntimeError("Telegram secrets missing")
+
+exchange = ccxt.bingx({
+    "enableRateLimit": True,
+    "options": {"defaultType": "swap"}
+})
+
+symbols = [
+    "BTC/USDT:USDT",
+    "ETH/USDT:USDT",
+    "BNB/USDT:USDT",
+    "SOL/USDT:USDT",
+    "XRP/USDT:USDT"
+]
+
+def send_message(message):
+    url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
+    response = requests.post(
+        url,
+        data={"chat_id": CHAT_ID, "text": message},
+        timeout=20
+    )
+    response.raise_for_status()
+
+def analyze(symbol):
+    candles = exchange.fetch_ohlcv(
+        symbol, timeframe="15m", limit=60
+    )
+
+    highs = [c[2] for c in candles]
+    lows = [c[3] for c in candles]
+    price = candles[-1][4]
+
+    previous_high = max(highs[-21:-1])
+    previous_low = min(lows[-21:-1])
+
+    if price > previous_high:
+        return "LONG", price
+
+    if price < previous_low:
+        return "SHORT", price
+
+    return None
+
+print("BingX bot scan started")
+
+for symbol in symbols:
+    try:
+        result = analyze(symbol)
+
+        if result:
+            direction, price = result
+            send_message(
+                f"BingX Signal\n{symbol}\n"
+                f"{direction}\nPrice: {price}\n"
+                "Experimental signal - 15m"
+            )
+
+    except Exception as error:
+        print(symbol, error)
+
