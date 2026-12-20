@@ -1,8 +1,7 @@
+
 import os
-import time
 import ccxt
 import requests
-from datetime import datetime, timezone
 
 TOKEN = os.getenv("TELEGRAM_TOKEN")
 CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
@@ -25,23 +24,25 @@ symbols = [
 
 def send_message(message):
     url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
-    r = requests.post(url, data={
-        "chat_id": CHAT_ID,
-        "text": message
-    }, timeout=20)
-    r.raise_for_status()
+    response = requests.post(
+        url,
+        data={"chat_id": CHAT_ID, "text": message},
+        timeout=20
+    )
+    response.raise_for_status()
 
 def analyze(symbol):
     candles = exchange.fetch_ohlcv(
-        symbol, timeframe="15m", limit=60
+        symbol, timeframe="15m", limit=30
     )
 
-    highs = [c[2] for c in candles]
-    lows = [c[3] for c in candles]
-    price = candles[-1][4]
+    if len(candles) < 22:
+        return None
 
-    previous_high = max(highs[-21:-1])
-    previous_low = min(lows[-21:-1])
+    # آخرین کندل بسته‌شده
+    price = candles[-2][4]
+    previous_high = max(c[2] for c in candles[-22:-2])
+    previous_low = min(c[3] for c in candles[-22:-2])
 
     if price > previous_high:
         return "LONG", price
@@ -51,21 +52,30 @@ def analyze(symbol):
 
     return None
 
-print("BingX bot started")
+print("BingX scanner started")
 
-while True:
-    for symbol in symbols:
-        try:
-            result = analyze(symbol)
-            if result:
-                direction, price = result
-                send_message(
-                    f"BingX Signal\n{symbol}\n"
-                    f"{direction}\nPrice: {price}\n"
-                    "15m - Experimental"
-                )
-            time.sleep(2)
-        except Exception as e:
-            print(symbol, e)
+for symbol in symbols:
+    try:
+        result = analyze(symbol)
 
-    time.sleep(60)
+        if result:
+            direction, price = result
+
+            message = (
+                f"BingX Signal\n"
+                f"Symbol: {symbol}\n"
+                f"Direction: {direction}\n"
+                f"Price: {price}\n"
+                f"Timeframe: 15m\n"
+                f"Experimental signal only"
+            )
+
+            send_message(message)
+            print("Signal sent:", symbol, direction)
+        else:
+            print("No signal:", symbol)
+
+    except Exception as error:
+        print("Error:", symbol, str(error))
+
+print("Scan completed")
